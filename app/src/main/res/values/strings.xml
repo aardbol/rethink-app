@@ -61,6 +61,7 @@
     <string name="import_rules_err_no_valid_rules" translatable="true">No valid rules found in this file (%1$s skipped).</string>
     <string name="import_rules_non_ascii_notice" translatable="true">International domains: %1$s converted, %2$s skipped</string>
     <string name="lbl_wireguard" translatable="true">WireGuard</string>
+    <string name="lbl_netbird" translatable="true">NetBird</string>
     <string name="lbl_public_key" translatable="true">Public Key</string>
     <string name="lbl_addresses" translatable="true">Addresses</string>
     <string name="lbl_dns_servers" translatable="true">DNS Servers</string>
@@ -3319,4 +3320,19 @@
     <string name="compose_field_invalid_input" translatable="true">Invalid input</string>
     <string name="statistics_expanded" translatable="true">Expanded</string>
     <string name="statistics_collapsed" translatable="true">Collapsed</string>
+    <string name="netbird_description" translatable="true">WireGuard-based mesh VPN (embedded peer)</string>
+    <string name="netbird_config_title" translatable="true">NetBird</string>
+    <string name="netbird_device_name" translatable="true">Device name</string>
+    <string name="netbird_management_url" translatable="true">Management URL (blank for NetBird Cloud)</string>
+    <string name="netbird_setup_key" translatable="true">Setup key (optional)</string>
+    <string name="netbird_sign_in_sso" translatable="true">Sign in with SSO</string>
+    <string name="netbird_save_connect" translatable="true">Save &amp; connect</string>
+    <string name="netbird_disable" translatable="true">Disable</string>
+    <string name="netbird_manage_apps" translatable="true">Manage apps</string>
+    <string name="netbird_route_all_apps" translatable="true">Route all apps</string>
+    <string name="netbird_signed_in_as" translatable="true">Signed in as %1$s</string>
+    <string name="netbird_sso_waiting" translatable="true">Complete sign-in in your browser…</string>
+    <string name="netbird_sso_unsupported" translatable="true">This management server does not support SSO</string>
+    <string name="netbird_busy" translatable="true">Working…</string>
+    <string name="netbird_could_not_start_sso" translatable="true">Could not start SSO: %1$s</string>
 </resources>

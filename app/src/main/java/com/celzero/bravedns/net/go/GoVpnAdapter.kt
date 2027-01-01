@@ -93,6 +93,7 @@ import com.celzero.firestack.backend.DNSResolver
 import com.celzero.firestack.backend.DNSTransport
 import com.celzero.firestack.backend.GoMetrics
 import com.celzero.firestack.backend.NetStat
+import com.celzero.firestack.backend.NetBirdConfig
 import com.celzero.firestack.backend.Proxies
 import com.celzero.firestack.backend.Proxy
 import com.celzero.firestack.backend.RDNS
@@ -1336,6 +1337,7 @@ class GoVpnAdapter : KoinComponent {
             setCustomSocks5IfNeeded()
             setCustomHttpIfNeeded()
             setOrbotIfNeeded()
+            setNetBirdIfNeeded()
         }
     }
 
@@ -1346,6 +1348,14 @@ class GoVpnAdapter : KoinComponent {
             setCustomSocks5IfNeeded()
             setCustomHttpIfNeeded()
             setOrbotIfNeeded()
+            setNetBirdIfNeeded()
+        }
+    }
+
+    suspend fun readdNetBirdProxy(force: Boolean = false) {
+        if (force) removeNetBirdProxy()
+        customProxyMutex.withLock {
+            setNetBirdIfNeeded()
         }
     }
 
@@ -1487,6 +1497,65 @@ class GoVpnAdapter : KoinComponent {
                 Logger.i(LOG_TAG_VPN, "$TAG removed orbot proxy")
             } catch (e: Exception) {
                 Logger.e(LOG_TAG_VPN, "$TAG err removing orbot proxy: ${e.message}", e)
+            }
+        }
+    }
+
+    private suspend fun setNetBirdIfNeeded() {
+        if (!appConfig.isNetBirdEnabled()) return
+        if (hasProxy(ProxyManager.ID_NETBIRD_BASE)) return
+        addNetBirdProxy()
+    }
+
+    private suspend fun addNetBirdProxy() {
+        val id = ProxyManager.ID_NETBIRD_BASE
+        try {
+            val dir = File(context.filesDir, "netbird")
+            dir.mkdirs()
+            val cfg = NetBirdConfig()
+            val deviceName = persistentState.netbirdDeviceName.ifBlank {
+                "Rethink-${android.os.Build.MODEL}"
+            }
+            cfg.setDeviceName(deviceName)
+            cfg.setManagementURL(persistentState.netbirdManagementURL)
+            cfg.setSetupKey(persistentState.netbirdSetupKey)
+            cfg.setConfigPath(File(dir, "netbird.json").absolutePath)
+            cfg.setStatePath(File(dir, "state.json").absolutePath)
+
+            val p = getProxies()?.addNetBirdProxy(id, cfg)
+            if (p != null) {
+                GlobalProxyHandler.track(id)
+                clearProxyFailureNotification(id)
+                Intra.addProxyDNS(tunnel, p)
+                logEvent(Severity.LOW, "set netbird proxy", "NetBird proxy started")
+                Logger.i(LOG_TAG_VPN, "$TAG netbird proxy set: $deviceName")
+            } else {
+                GlobalProxyHandler.trackIfAbsent(id)
+                logEvent(Severity.HIGH, "set netbird proxy error", "NetBird proxy returned null")
+            }
+        } catch (e: Exception) {
+            GlobalProxyHandler.trackIfAbsent(id)
+            val safeMsg = redactUrlCredentials(e.message) ?: "unknown"
+            Logger.e(LOG_TAG_VPN, "$TAG err start netbird proxy: $safeMsg", e)
+            logEvent(Severity.HIGH, "set netbird proxy error", "error starting NetBird proxy: $safeMsg")
+        }
+    }
+
+    suspend fun removeNetBirdProxy() {
+        customProxyMutex.withLock {
+            GlobalProxyHandler.untrack(ProxyManager.ID_NETBIRD_BASE)
+            clearProxyFailureNotification(ProxyManager.ID_NETBIRD_BASE)
+            if (!tunnel.isConnected) {
+                Logger.w(LOG_TAG_VPN, "$TAG no tunnel, skip remove netbird")
+                return@withLock
+            }
+            try {
+                runCatching { getProxies()?.removeProxy(ProxyManager.ID_NETBIRD_BASE) }
+                removeResolver(ProxyManager.ID_NETBIRD_BASE)
+                logEvent(Severity.LOW, "remove netbird proxy", "removed NetBird proxy")
+                Logger.i(LOG_TAG_VPN, "$TAG removed netbird proxy")
+            } catch (e: Exception) {
+                Logger.e(LOG_TAG_VPN, "$TAG err removing netbird proxy: ${e.message}", e)
             }
         }
     }

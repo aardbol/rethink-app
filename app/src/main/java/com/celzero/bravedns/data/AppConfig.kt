@@ -1314,6 +1314,7 @@ internal constructor(
         persistentState.orbotEnabled = false
         persistentState.orbotProxyType = ProxyType.NONE.name
         persistentState.customHttpEnabled = false
+        persistentState.netbirdEnabled = false
         persistentState.proxyProvider = ProxyProvider.NONE.name
         persistentState.proxyType = ProxyType.NONE.name
         persistentState.updateProxyStatus()
@@ -1442,6 +1443,24 @@ internal constructor(
         return isCustomSocks5Enabled() && persistentState.customSocks5AllApps
     }
 
+    fun isNetBirdEnabled(): Boolean {
+        return persistentState.netbirdEnabled
+    }
+
+    fun isNetBirdAllApps(): Boolean {
+        return isNetBirdEnabled() && persistentState.netbirdAllApps
+    }
+
+    fun setNetBird(enabled: Boolean) {
+        if (persistentState.netbirdEnabled == enabled) return
+        persistentState.netbirdEnabled = enabled
+        persistentState.updateProxyStatus()
+    }
+
+    fun setNetBirdAllApps(enabled: Boolean) {
+        persistentState.netbirdAllApps = enabled
+    }
+
     fun isOrbotProxyEnabled(): Boolean {
         if (persistentState.orbotEnabled) return true
         val proxyProvider = ProxyProvider.getProxyProvider(persistentState.proxyProvider)
@@ -1457,6 +1476,7 @@ internal constructor(
         if (isCustomSocks5Enabled()) return true
         if (isCustomHttpProxyEnabled()) return true
         if (isOrbotProxyEnabled()) return true
+        if (isNetBirdEnabled()) return true
 
         val proxyProvider = ProxyProvider.getProxyProvider(persistentState.proxyProvider)
         if (proxyProvider.isProxyProviderNone()) return false
@@ -1489,6 +1509,10 @@ internal constructor(
     }
 
     fun canEnableOrbotProxy(): Boolean {
+        return canEnableProxy()
+    }
+
+    fun canEnableNetBirdProxy(): Boolean {
         return canEnableProxy()
     }
 

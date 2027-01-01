@@ -152,6 +152,7 @@ class ProxySettingsActivity : BaseActivity() {
         // socks5 and http may have changed in their own screens
         refreshSocks5Status()
         refreshHttpStatus()
+        refreshNetBirdStatus()
         startStatusPolling()
     }
 
@@ -171,6 +172,7 @@ class ProxySettingsActivity : BaseActivity() {
                     displayWireguardUi()
                     refreshSocks5Status()
                     refreshHttpStatus()
+                    refreshNetBirdStatus()
                 }
             }
     }
@@ -207,6 +209,50 @@ class ProxySettingsActivity : BaseActivity() {
         b.settingsActivityWireguardContainer.setOnClickListener { openWireguardActivity() }
 
         b.settingsActivityWireguardImg.setOnClickListener { openWireguardActivity() }
+
+        b.settingsActivityNetbirdContainer.setOnClickListener { openNetBirdScreen() }
+
+        b.settingsActivityNetbirdImg.setOnClickListener { openNetBirdScreen() }
+    }
+
+    private fun openNetBirdScreen() {
+        if (!appConfig.canEnableNetBirdProxy()) {
+            showToastUiCentered(
+                this,
+                getString(R.string.settings_lock_down_proxy_desc),
+                Toast.LENGTH_SHORT,
+            )
+            return
+        }
+        startActivity(Intent(this, NetBirdConfigActivity::class.java))
+    }
+
+    private fun refreshNetBirdStatus() {
+        if (!appConfig.isNetBirdEnabled()) {
+            b.settingsActivityNetbirdHeading.text = getString(R.string.lbl_netbird)
+            b.settingsActivityNetbirdDesc.text = getString(R.string.netbird_description)
+            return
+        }
+        b.settingsActivityNetbirdHeading.text =
+            getString(R.string.settings_proxy_heading_on, getString(R.string.lbl_netbird))
+        io {
+            val statusPair = VpnController.getProxyStatusById(ProxyManager.ID_NETBIRD_BASE)
+            val status = UIUtils.ProxyStatus.entries.find { it.id == statusPair.first }
+            val statusText =
+                if (status == null) {
+                    getString(R.string.status_waiting)
+                } else {
+                    getString(UIUtils.getProxyStatusStringRes(status.id))
+                }.replaceFirstChar(Char::titlecase)
+            val email = persistentState.netbirdLoginEmail
+            val desc =
+                if (email.isNotBlank()) {
+                    getString(R.string.two_argument_dot, statusText, email)
+                } else {
+                    statusText
+                }
+            uiCtx { b.settingsActivityNetbirdDesc.text = desc }
+        }
     }
 
     private fun refresh(iv: WgControlState) {

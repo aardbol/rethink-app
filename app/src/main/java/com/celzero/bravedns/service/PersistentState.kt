@@ -63,6 +63,7 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
         const val CUSTOM_HTTP_ENABLED = "proxy_custom_http_enabled"
         const val ORBOT_ENABLED = "proxy_orbot_enabled"
         const val ORBOT_PROXY_TYPE = "proxy_orbot_type"
+        const val NETBIRD_ENABLED = "proxy_netbird_enabled"
         const val NETWORK = "add_all_networks_to_vpn"
         const val NOTIFICATION_ACTION = "notification_action"
         const val SHOW_NOTIFICATION_TRAFFIC_STATS = "show_notification_traffic_stats"
@@ -437,6 +438,14 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
 
     // wireguard active state persisted independently of proxyProvider/proxyType
     var wireguardEnabled by booleanPref("proxy_wireguard_enabled").withDefault<Boolean>(false)
+
+    // embedded NetBird peer proxy (runs alongside all other proxies)
+    var netbirdEnabled by booleanPref(NETBIRD_ENABLED).withDefault<Boolean>(false)
+    var netbirdAllApps by booleanPref("proxy_netbird_all_apps").withDefault<Boolean>(false)
+    var netbirdDeviceName by stringPref("proxy_netbird_device_name").withDefault<String>("")
+    var netbirdManagementURL by stringPref("proxy_netbird_management_url").withDefault<String>("")
+    var netbirdSetupKey by stringPref("proxy_netbird_setup_key").withDefault<String>("")
+    var netbirdLoginEmail by stringPref("proxy_netbird_login_email").withDefault<String>("")
 
     // set once legacy WIREGUARD, CUSTOM/HTTP, and ORBOT provider states have been migrated
     var multiProxyMigrated by booleanPref("proxy_multi_migrated").withDefault<Boolean>(false)
@@ -888,8 +897,9 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
             AppConfig.ProxyProvider.getProxyProvider(proxyProvider) ==
                 AppConfig.ProxyProvider.TCP
         val rpnOn = RpnProxyManager.isRpnActive()
+        val netbirdOn = netbirdEnabled
 
-        val activeCount = listOf(wgOn, s5On, httpOn, orbotOn, tcpOn, rpnOn).count { it }
+        val activeCount = listOf(wgOn, s5On, httpOn, orbotOn, tcpOn, rpnOn, netbirdOn).count { it }
         val status =
             when {
                 activeCount == 0 -> -1
@@ -899,6 +909,7 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
                 activeCount == 1 && orbotOn -> R.string.orbot
                 activeCount == 1 && tcpOn -> R.string.orbot_socks5
                 activeCount == 1 && rpnOn -> R.string.rpn_title
+                activeCount == 1 && netbirdOn -> R.string.lbl_netbird
                 activeCount == 2 && wgOn && s5On -> R.string.lbl_wireguard_socks5
                 activeCount == 2 && httpOn && s5On -> R.string.lbl_http_socks5
                 else -> R.string.settings_proxy_header

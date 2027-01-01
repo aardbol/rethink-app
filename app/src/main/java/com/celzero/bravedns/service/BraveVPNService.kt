@@ -707,6 +707,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     // serializes custom socks5 on/off handling, see handleCustomSocks5Change
     private val socks5Mutex = Mutex()
+    private val netbirdMutex = Mutex()
     // serializes custom http on/off handling, see handleCustomHttpChange
     private val httpMutex = Mutex()
     // serializes orbot on/off handling, see handleOrbotChange
@@ -2868,6 +2869,21 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 notificationManager.notifySafely(SERVICE_ID, updateNotificationBuilder())
             }
 
+            PersistentState.NETBIRD_ENABLED -> {
+                io("netbirdProxy") {
+                    handleNetBirdChange(force = false)
+                }
+                notificationManager.notifySafely(SERVICE_ID, updateNotificationBuilder())
+            }
+
+            "proxy_netbird_device_name",
+            "proxy_netbird_management_url",
+            "proxy_netbird_setup_key" -> {
+                io("netbirdConfig") {
+                    if (appConfig.isNetBirdEnabled()) handleNetBirdChange(force = true)
+                }
+            }
+
             PersistentState.PROXY_TYPE -> {
                 io("proxy") {
                     handleProxyChange()
@@ -3339,6 +3355,18 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     // quick on/off toggles each launch this; the flag is read under the lock so that
     // whichever call runs last applies the final state, whatever order they finish in
+    private suspend fun handleNetBirdChange(force: Boolean = false) {
+        netbirdMutex.withLock {
+            val enabled = appConfig.isNetBirdEnabled()
+            Logger.i(LOG_TAG_VPN, "handle netbird change, enabled? $enabled, force? $force")
+            if (enabled) {
+                vpnAdapter?.readdNetBirdProxy(force)
+            } else {
+                vpnAdapter?.removeNetBirdProxy()
+            }
+        }
+    }
+
     private suspend fun handleOrbotChange() {
         orbotMutex.withLock {
             val enabled = appConfig.isOrbotProxyEnabled()
@@ -5831,6 +5859,39 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         return regionLiveData
     }
 
+    override fun netBirdIFaces(): String {
+        return try {
+            val sb = StringBuilder()
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val seen = HashSet<String>()
+            if (cm != null) {
+                for (nw in cm.allNetworks) {
+                    val lp = cm.getLinkProperties(nw) ?: continue
+                    val name = lp.interfaceName ?: continue
+                    if (!seen.add(name)) continue
+                    val nif = runCatching { java.net.NetworkInterface.getByName(name) }.getOrNull() ?: continue
+                    val addrs = lp.linkAddresses.mapNotNull { la ->
+                        val host = la.address.hostAddress ?: return@mapNotNull null
+                        if (host.contains("%")) null else "$host/${la.prefixLength}"
+                    }
+                    if (addrs.isEmpty()) continue
+                    val hasBroadcast = runCatching {
+                        nif.interfaceAddresses.any { it.broadcast != null }
+                    }.getOrDefault(false)
+                    sb.append(
+                        "${nif.name} ${nif.index} ${lp.mtu} ${nif.isUp} " +
+                            "$hasBroadcast ${nif.isLoopback} ${nif.isPointToPoint} " +
+                            "${nif.supportsMulticast()} | ${addrs.joinToString(" ")}\n"
+                    )
+                }
+            }
+            sb.toString()
+        } catch (e: Exception) {
+            Logger.w(LOG_TAG_VPN, "netBirdIFaces failed: ${e.message}")
+            ""
+        }
+    }
+
     override fun onProxiesStopped() {
         // no need to remove the dnses as tunnel will be taking care of removing all
         logd("onProxiesStopped")
@@ -6170,6 +6231,20 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         // a turn-off may have run since the caller checked the flag
         socks5Mutex.withLock {
             if (appConfig.isCustomSocks5Enabled()) vpnAdapter?.readdSocks5Proxy()
+        }
+    }
+
+    suspend fun readdNetBirdProxy(force: Boolean = false) {
+        logd("readd netbird proxy")
+        netbirdMutex.withLock {
+            if (appConfig.isNetBirdEnabled()) vpnAdapter?.readdNetBirdProxy(force)
+        }
+    }
+
+    suspend fun removeNetBirdProxy() {
+        logd("remove netbird proxy")
+        netbirdMutex.withLock {
+            vpnAdapter?.removeNetBirdProxy()
         }
     }
 

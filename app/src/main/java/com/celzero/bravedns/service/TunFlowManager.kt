@@ -1259,6 +1259,7 @@ object TunFlowManager : KoinComponent {
         val s5Enabled = appConfig.isCustomSocks5Enabled()
         val httpEnabled = appConfig.isCustomHttpProxyEnabled()
         val orbotEnabled = appConfig.isOrbotProxyEnabled()
+        val netbirdEnabled = appConfig.isNetBirdEnabled()
         val dnsProxyActive = appConfig.isDnsProxyActive()
 
         val s5Endpoint = if (s5Enabled) {
@@ -1370,6 +1371,9 @@ object TunFlowManager : KoinComponent {
             if (httpEnabled && !isHttpForwarder && ((activeHttpPid != null && activeHttpPid in appMappedPids) || ProxyManager.ID_HTTP_BASE in appMappedPids)) {
                 add(ProxyManager.ID_HTTP_BASE)
             }
+            if (netbirdEnabled && ProxyManager.ID_NETBIRD_BASE in appMappedPids) {
+                add(ProxyManager.ID_NETBIRD_BASE)
+            }
         }.distinct()
 
         // When an app-specific RPN or WireGuard lockdown config is mapped to this app, keep all
@@ -1395,6 +1399,9 @@ object TunFlowManager : KoinComponent {
             }
             if (httpEnabled && appConfig.isCustomHttpAllApps() && !isHttpForwarder) {
                 add(ProxyManager.ID_HTTP_BASE)
+            }
+            if (netbirdEnabled && appConfig.isNetBirdAllApps()) {
+                add(ProxyManager.ID_NETBIRD_BASE)
             }
         }.distinct().toMutableList()
 
@@ -1426,7 +1433,8 @@ object TunFlowManager : KoinComponent {
                 it == ProxyManager.ID_S5_BASE ||
                     it == ProxyManager.ID_HTTP_BASE ||
                     it == ProxyManager.ID_ORBOT_BASE ||
-                    it == ProxyManager.ID_ORBOT_HTTP
+                    it == ProxyManager.ID_ORBOT_HTTP ||
+                    it == ProxyManager.ID_NETBIRD_BASE
             }
         val oneWgId = WireguardManager.getOneWireGuardProxyId()
         val hasNonSplitOneWg =

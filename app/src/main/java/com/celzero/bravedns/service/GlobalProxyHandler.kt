@@ -22,6 +22,7 @@ import com.celzero.bravedns.database.EventType
 import com.celzero.bravedns.database.Severity
 import com.celzero.bravedns.rpnproxy.RpnProxyManager
 import com.celzero.bravedns.service.ProxyManager.ID_HTTP_BASE
+import com.celzero.bravedns.service.ProxyManager.ID_NETBIRD_BASE
 import com.celzero.bravedns.service.ProxyManager.ID_ORBOT_BASE
 import com.celzero.bravedns.service.ProxyManager.ID_ORBOT_HTTP
 import com.celzero.bravedns.service.ProxyManager.ID_S5_BASE
@@ -281,6 +282,7 @@ object GlobalProxyHandler : KoinComponent {
             }
             id == ID_S5_BASE -> appConfig?.isCustomSocks5Enabled() ?: true
             id == ID_HTTP_BASE -> appConfig?.isCustomHttpProxyEnabled() ?: true
+            id == ID_NETBIRD_BASE -> appConfig?.isNetBirdEnabled() ?: true
             id == ID_ORBOT_BASE -> appConfig?.isOrbotProxyEnabled() ?: true
             id == ID_ORBOT_HTTP -> {
                 appConfig?.let {
@@ -313,6 +315,9 @@ object GlobalProxyHandler : KoinComponent {
             }
             id == ID_HTTP_BASE -> {
                 VpnController.readdHttpProxy()
+            }
+            id == ID_NETBIRD_BASE -> {
+                VpnController.readdNetBirdProxy()
             }
             id == ID_ORBOT_BASE || id == ID_ORBOT_HTTP -> {
                 VpnController.readdOrbotProxy()
