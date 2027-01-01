@@ -41,11 +41,13 @@ object ProxyManager : KoinComponent {
     const val ID_TCP_BASE = "TCP"
     const val ID_S5_BASE = "S5"
     const val ID_HTTP_BASE = "HTTP"
+    const val ID_NETBIRD_BASE = "NB"
     const val ID_NONE = "SYSTEM" // no proxy
     val ID_RPN_WIN get() = Backend.RpnWin // rpn win proxy
 
     const val TCP_PROXY_NAME = "Rethink-Proxy"
     const val ORBOT_PROXY_NAME = "Orbot"
+    const val NETBIRD_PROXY_NAME = "NetBird"
 
     // we are using ProxyAppMapTuple instead of ProxyApplicationMapping for the pamSet as the equals
     // and hash method implementation is overridden and cannot be used for the pamSet
@@ -205,6 +207,10 @@ object ProxyManager : KoinComponent {
         return pamSet.any { it.uid == uid && it.proxyId == ID_ORBOT_BASE }
     }
 
+    fun isAppRoutedViaNetBird(uid: Int): Boolean {
+        return pamSet.any { it.uid == uid && it.proxyId == ID_NETBIRD_BASE }
+    }
+
     // user-facing name for a proxy id: wireguard config name, custom profile name, or proxy type
     fun proxyDisplayName(pid: String): String {
         if (pid == ID_S5_BASE) return AppConfig.ProxyType.SOCKS5.name
@@ -226,6 +232,7 @@ object ProxyManager : KoinComponent {
             }
         }
         if (pid == ID_ORBOT_BASE || pid == ID_ORBOT_HTTP) return ORBOT_PROXY_NAME
+        if (pid == ID_NETBIRD_BASE) return NETBIRD_PROXY_NAME
         if (WireguardManager.isWgProxyId(pid)) {
             val id = pid.removePrefix(ID_WG_BASE).toIntOrNull() ?: return pid
             return WireguardManager.getConfigFilesById(id)?.name ?: pid
@@ -598,6 +605,7 @@ object ProxyManager : KoinComponent {
             pid.startsWith(ID_TCP_BASE) ||
             pid.startsWith(ID_S5_BASE) ||
             pid.startsWith(ID_HTTP_BASE) ||
+            pid.startsWith(ID_NETBIRD_BASE) ||
             pid.startsWith(ID_RPN_WIN)
     }
 
@@ -631,6 +639,7 @@ object ProxyManager : KoinComponent {
                 pid.startsWith(ID_ORBOT_BASE) ||
                 pid.startsWith(ID_S5_BASE) ||
                 pid.startsWith(ID_HTTP_BASE) ||
+                pid.startsWith(ID_NETBIRD_BASE) ||
                 pid.startsWith(Backend.RpnWin)
     }
 
@@ -658,6 +667,7 @@ object ProxyManager : KoinComponent {
             }
             if (appConfig.isCustomHttpProxyEnabled()) add(ID_HTTP_BASE)
             if (appConfig.isCustomSocks5Enabled()) add(ID_S5_BASE)
+            if (appConfig.isNetBirdEnabled()) add(ID_NETBIRD_BASE)
         }
         proxies.forEach {
             sb.append("$it\n")

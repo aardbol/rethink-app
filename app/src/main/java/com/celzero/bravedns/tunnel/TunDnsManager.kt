@@ -598,7 +598,12 @@ object TunDnsManager: KoinComponent {
                 (pkgName.isEmpty() || appConfig.getConnectedOrbotProxy()?.proxyAppName != pkgName) &&
                 (ProxyManager.isAppRoutedViaOrbot(uid) ||
                     ProxyManager.ID_ORBOT_BASE in appMappedPids)
-        return viaS5 || viaHttp || viaOrbot
+        val viaNetbird =
+            appConfig.isNetBirdEnabled() &&
+                (ProxyManager.isAppRoutedViaNetBird(uid) ||
+                    ProxyManager.ID_NETBIRD_BASE in appMappedPids ||
+                    appConfig.isNetBirdAllApps())
+        return viaS5 || viaHttp || viaOrbot || viaNetbird
     }
 
     private fun isAlreadyBlocked(tidcsv: String): Boolean {
@@ -773,6 +778,7 @@ object TunDnsManager: KoinComponent {
         val s5Enabled = appConfig.isCustomSocks5Enabled()
         val httpEnabled = appConfig.isCustomHttpProxyEnabled()
         val orbotEnabled = appConfig.isOrbotProxyEnabled()
+        val netbirdEnabled = appConfig.isNetBirdEnabled()
 
         val s5Ep = if (s5Enabled) appConfig.getSocks5ProxyDetails() else null
         val httpEp = if (httpEnabled) appConfig.getHttpProxyDetails() else null
@@ -851,6 +857,9 @@ object TunDnsManager: KoinComponent {
             if (httpEnabled && !isHttpForwarder && ((activeHttpPid != null && activeHttpPid in appMappedPids) || ProxyManager.ID_HTTP_BASE in appMappedPids)) {
                 add(ProxyManager.ID_HTTP_BASE)
             }
+            if (netbirdEnabled && ProxyManager.ID_NETBIRD_BASE in appMappedPids) {
+                add(ProxyManager.ID_NETBIRD_BASE)
+            }
         }.distinct()
 
         // When an app-specific RPN or WireGuard lockdown config is mapped to this app, keep all
@@ -875,6 +884,9 @@ object TunDnsManager: KoinComponent {
             }
             if (httpEnabled && appConfig.isCustomHttpAllApps() && !isHttpForwarder) {
                 add(ProxyManager.ID_HTTP_BASE)
+            }
+            if (netbirdEnabled && appConfig.isNetBirdAllApps()) {
+                add(ProxyManager.ID_NETBIRD_BASE)
             }
         }.distinct().toMutableList()
 

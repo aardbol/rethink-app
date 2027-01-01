@@ -90,6 +90,10 @@
             android:name=".ui.activity.Socks5ConfigActivity"
             android:finishOnTaskLaunch="true" />
         <activity
+            android:name=".ui.activity.NetBirdConfigActivity"
+            android:finishOnTaskLaunch="true"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.activity.HttpProxyConfigActivity"
             android:finishOnTaskLaunch="true" />
         <activity

@@ -59,6 +59,12 @@ class ProxySettingsState(context: Context) {
     val settingsActivityHttpProxyHeading = WgControlState(context, checkable = false) .apply { text = context.getText(R.string.settings_https_heading) }
     val settingsActivityHttpProxyDesc = WgControlState(context, checkable = false) .apply { text = context.getText(R.string.settings_https_desc) }
     val settingsActivityHttpProxyImg = WgControlState(context, checkable = false) .apply { imageResource = R.drawable.ic_right_arrow_white }
+    val settingsActivityNetbirdContainer = WgControlState(context, checkable = false) .apply { visibility = View.VISIBLE }
+    val settingsActivityNetbirdIcon = WgControlState(context, checkable = false) .apply { imageResource = R.drawable.ic_network_tunnel }
+    val node48 = WgControlState(context, checkable = false)
+    val settingsActivityNetbirdHeading = WgControlState(context, checkable = false) .apply { text = context.getText(R.string.lbl_netbird) }
+    val settingsActivityNetbirdDesc = WgControlState(context, checkable = false) .apply { text = context.getText(R.string.netbird_description) }
+    val settingsActivityNetbirdImg = WgControlState(context, checkable = false) .apply { imageResource = R.drawable.ic_right_arrow_white }
 
     val refreshing = androidx.compose.runtime.mutableStateMapOf<WgControlState, NetworkRefreshState>()
     private var refreshGeneration = 0
@@ -133,6 +139,14 @@ class ProxySettingsState(context: Context) {
                             NetworkNode(NetworkKind.TEXT, control = settingsActivityHttpProxyDesc, key = "network.settings_activity_http_proxy_desc", textSizeRes = R.dimen.default_font_text_view, padding = NetworkInsets(0f, 5f, 0f, 5f))
                         )),
                         NetworkNode(NetworkKind.ICON, control = settingsActivityHttpProxyImg, key = "network.settings_activity_http_proxy_img", margin = NetworkInsets(0f, 0f, 10f, 0f), padding = NetworkInsets(10f, 10f, 10f, 10f), trailing = true)
+                    )),
+                    NetworkNode(NetworkKind.ROW, control = settingsActivityNetbirdContainer, key = "network.settings_activity_netbird_container", padding = NetworkInsets(0f, 15f, 0f, 15f), children = listOf(
+                        NetworkNode(NetworkKind.ICON, control = settingsActivityNetbirdIcon, key = "network.settings_activity_netbird_icon", margin = NetworkInsets(5f, 5f, 5f, 5f), padding = NetworkInsets(10f, 10f, 10f, 10f)),
+                        NetworkNode(NetworkKind.COLUMN, control = node48, flexible = true, children = listOf(
+                            NetworkNode(NetworkKind.TEXT, control = settingsActivityNetbirdHeading, appearance = androidx.appcompat.R.style.TextAppearance_AppCompat_Subhead, textSizeRes = R.dimen.large_font_text_view),
+                            NetworkNode(NetworkKind.TEXT, control = settingsActivityNetbirdDesc, key = "network.settings_activity_netbird_desc", textSizeRes = R.dimen.default_font_text_view, padding = NetworkInsets(0f, 5f, 0f, 5f))
+                        )),
+                        NetworkNode(NetworkKind.ICON, control = settingsActivityNetbirdImg, key = "network.settings_activity_netbird_img", margin = NetworkInsets(0f, 0f, 10f, 0f), padding = NetworkInsets(10f, 10f, 10f, 10f), trailing = true)
                     ))
                 ))
             ))

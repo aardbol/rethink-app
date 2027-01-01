@@ -446,6 +446,14 @@ object VpnController : KoinComponent {
         rvpn?.readdSocks5Proxy()
     }
 
+    suspend fun readdNetBirdProxy(force: Boolean = false) {
+        rvpn?.readdNetBirdProxy(force)
+    }
+
+    suspend fun removeNetBirdProxy() {
+        rvpn?.removeNetBirdProxy()
+    }
+
     fun onCustomSocks5ForwarderChanged() {
         rvpn?.onCustomSocks5ForwarderChanged()
     }
