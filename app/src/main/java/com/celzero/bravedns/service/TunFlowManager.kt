@@ -1433,8 +1433,7 @@ object TunFlowManager : KoinComponent {
                 it == ProxyManager.ID_S5_BASE ||
                     it == ProxyManager.ID_HTTP_BASE ||
                     it == ProxyManager.ID_ORBOT_BASE ||
-                    it == ProxyManager.ID_ORBOT_HTTP ||
-                    it == ProxyManager.ID_NETBIRD_BASE
+                    it == ProxyManager.ID_ORBOT_HTTP
             }
         val oneWgId = WireguardManager.getOneWireGuardProxyId()
         val hasNonSplitOneWg =
